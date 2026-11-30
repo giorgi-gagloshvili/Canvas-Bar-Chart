@@ -1,11 +1,11 @@
-import { data, bubbles } from "./data.js";
+import { data, bubbles, pieData } from "./data.js";
 
 async function createChart(type, data = []) {
   const canvas = document.getElementById("bar-chart");
   const ctx = canvas.getContext("2d");
 
   //   console.log(ctx);
-  // canvas.style.background = "red";
+  canvas.style.background = "#CCC";
 
   canvas.width = canvas.width === 300 ? 1280 : canvas.width;
   canvas.height = canvas.height === 150 ? 560 : canvas.height;
@@ -17,6 +17,13 @@ async function createChart(type, data = []) {
 
   const gridWidth = canvas.width - margin * 2;
   const gridHeight = canvas.height - margin * 2;
+
+  // PIE CHART STATE
+  const totalValue = data.reduce((total, item) => total + item.value, 0);
+  let startAngle = 0;
+  let endAngle = 0;
+  const pieX = canvas.width / 4;
+  const pieY = canvas.height / 2;
 
   switch (type) {
     case "bar":
@@ -158,12 +165,87 @@ async function createChart(type, data = []) {
       }
 
       break;
+
+    case "pie":
+      ctx.beginPath();
+      ctx.arc(pieX, pieY, canvas.width / 5 + 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.closePath();
+
+      for (let i = 0; i < data.length; i++) {
+        ctx.beginPath();
+        ctx.fillStyle = data[i].bgColor;
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.moveTo(pieX, pieY);
+        ctx.arc(
+          pieX,
+          pieY,
+          canvas.width / 5,
+          startAngle,
+          endAngle + Math.PI * 2 * (data[i].value / totalValue),
+        );
+        ctx.lineTo(pieX, pieY);
+        // ctx.stroke();
+        ctx.fill();
+        ctx.closePath();
+        startAngle += Math.PI * 2 * (data[i].value / totalValue);
+        endAngle += Math.PI * 2 * (data[i].value / totalValue);
+
+        ctx.beginPath();
+        ctx.fillStyle = data[i].bgColor;
+        ctx.fillRect(
+          canvas.width / 2,
+          pieY - canvas.width / 16 + i * 25,
+          30,
+          15,
+        );
+        ctx.fill();
+        ctx.closePath();
+
+        // PIE CHART Labels
+        await document.fonts.ready;
+        ctx.font = "16px 'Montserrat', sans-serif";
+        ctx.fillStyle = "#222";
+        ctx.textBaseline = "top";
+        ctx.fillText(
+          ` ${data[i].label} - ${data[i].value}`,
+          canvas.width / 2 + 40,
+          pieY - canvas.width / 16 + i * 25,
+        );
+      }
+      break;
+
+    case "donut":
+      for (let i = 0; i < data.length; i++) {
+        ctx.beginPath();
+        ctx.strokeStyle = data[i].bgColor;
+        // ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 32;
+        // ctx.moveTo(pieX, pieY);
+        ctx.arc(
+          pieX,
+          pieY,
+          canvas.width / 5,
+          startAngle,
+          endAngle + Math.PI * 2 * (data[i].value / totalValue),
+        );
+        // ctx.lineTo(pieX, pieY);
+        ctx.stroke();
+        // ctx.fill();
+        ctx.closePath();
+        startAngle += Math.PI * 2 * (data[i].value / totalValue);
+        endAngle += Math.PI * 2 * (data[i].value / totalValue);
+      }
+      break;
   }
 }
 
-// createChart("bubble", bubbles);
+createChart("bubble", bubbles);
 // createChart("bar", data);
-createChart("line", data);
+// createChart("pie", pieData);
+// createChart("donut", pieData);
+// createChart("line", data);
 
 function drawGrid(type, canvas, ctx, margin, width, height, length) {
   // Draw chart rectangle
